@@ -500,8 +500,6 @@ class GSTLAClient(BizHawkClient):
             # There can be items that come from core itself, specifically "Nothing" with ID "-1"
             logger.debug('Cannot give item %d: not a GSTLA item', item.item)
             return False
-        if ctx.slot != item.player:
-            return True
         if item.item in self.game_data.djinn:
             # As of right now, the djinns brought be the characters would be duplicated if we already have them.
             # To replicate:
@@ -514,6 +512,8 @@ class GSTLAClient(BizHawkClient):
             # Found djinns should be delivered regardless of remote/coop on/off.
             # Otherwise the Poptracker would show djinns already collected when they're not.
             return self.game_data.djinn[item.item].flag_index not in self.possessed_djinn
+        if ctx.slot != item.player:
+            return True
         if item.location < 0:
             # -1 can be the "!getitem" and "/send" command
             # -2 is the starting inventory, also allowed by "ctx.slot != item.player"
