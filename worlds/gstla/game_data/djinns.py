@@ -56,6 +56,16 @@ class Djinn(BaseItem):
         return djinn_to_flag_index(self.element, self.index)
 
     @property
+    def rando_flag(self) -> int:
+        """
+        Since our normal ap_id is just the address of the djinn in the normal ROM, it's too big to directly
+        put into the "incoming item" address of the rando. We also need a format that makes it easy to decode in asm.
+        So we'll just do it the same way as we do for the mimics (0xA00).
+        0xB00 was agreed upon with Karanum.
+        """
+        return 0xB00 + self.flag_index
+
+    @property
     def shuffled(self) -> bool:
         # Custom handling for now. Gotta randomize djinns with each other,
         # not the other stuff in the pool. See `create_items()`
