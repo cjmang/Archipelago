@@ -26,12 +26,12 @@ LUCKY_MEDAL_IDS: set[int] = {
     280,  # Hestia Blade
     302,  # Mighty Axe
     320,  # Fireman's Pole
-    327,  # Leda's Bracelet
     335,  # Erebus Armor
     341,  # Wild Coat
     342,  # Floral Dress
     359,  # Aegis Shield
     364,  # Crafted Gloves
+    372,  # Leda's Bracelet
     380,  # Minerva Helm
     387,  # Crown of Glory
     395,  # Brilliant Circlet
