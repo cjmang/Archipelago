@@ -12,7 +12,9 @@ from .options import (
     CommonConsumablesFillerWeight,
     ForgedEquipmentFillerWeight,
     ForgeMaterialsFillerWeight,
+    GameTicketFillerWeight,
     LuckyEquipmentFillerWeight,
+    LuckyMedalFillerWeight,
     MimicTrapWeight,
     RustyMaterialsFillerWeight,
     ShopEquipmentFillerWeight,
@@ -345,6 +347,8 @@ FILLER_WEIGHT_OPTIONS: dict[ItemCategory, type[WeightOption]] = {
     ItemCategory.shop_only: ShopEquipmentFillerWeight,
     ItemCategory.stat_boosters: StatBoostFillerWeight,
     ItemCategory.useful_consumables: UncommonConsumableFillerWeight,
+    ItemCategory.lucky_medals: LuckyMedalFillerWeight,
+    ItemCategory.game_tickets: GameTicketFillerWeight,
 }
 
 TRAP_WEIGHT_OPTIONS: dict[ItemCategory, type[WeightOption]] = {

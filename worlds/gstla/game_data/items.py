@@ -80,6 +80,8 @@ OTHER_ITEM_GROUPS: dict[ItemCategory, set[int]] = {
     ItemCategory.forge_materials: set(range(429, 438)),  # Tear Stone through Orihalcon
     ItemCategory.class_change_items: set(range(443, 446)),  # Mysterious Card, Trainer's Whip, Tomegathericon
     ItemCategory.misc: {0, 231, 449},  # Empty, Bone, Laughing Fungus
+    ItemCategory.game_tickets: {228},
+    ItemCategory.lucky_medals: {229},
 }
 
 

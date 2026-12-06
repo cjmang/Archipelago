@@ -756,6 +756,26 @@ class CommonConsumablesFillerWeight(Range):
     default = 50
 
 
+class LuckyMedalFillerWeight(Range):
+    """The weight for a filler item to be a Lucky Medal."""
+
+    internal_name = 'lucky_medal_filler_weight'
+    display_name = 'Lucky Medal Filler Weight'
+    range_start = 0
+    range_end = 100
+    default = 10
+
+
+class GameTicketFillerWeight(Range):
+    """The weight for a filler item to be a Game Ticket."""
+
+    internal_name = 'game_ticket_filler_weight'
+    display_name = 'Game Ticket Filler Weight'
+    range_start = 0
+    range_end = 100
+    default = 0
+
+
 class AutoRun(Toggle):
     """Swaps the behavior of holding B when moving (default is now run instead of walk)"""
 
@@ -1018,3 +1038,5 @@ class GSTLAOptions(PerGameCommonOptions):
     shop_equipment_filler_weight: ShopEquipmentFillerWeight
     coins_filler_weight: CoinsFillerWeight
     common_consumable_filler_weight: CommonConsumablesFillerWeight
+    lucky_medal_filler_weight: LuckyMedalFillerWeight
+    game_ticket_filler_weight: GameTicketFillerWeight
