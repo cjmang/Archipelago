@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any, Self, cast
 from BaseClasses import ItemClassification
 from NetUtils import ClientStatus, NetworkItem
 from Utils import async_start
-from worlds._bizhawk import display_message, guarded_write, read, write
+from worlds._bizhawk import RequestFailedError, display_message, guarded_write, read, write
 from worlds._bizhawk.client import BizHawkClient
 from worlds.gstla.game_data.djinns import DJINN_MAPPING_TABLE_RANGE, djinn_to_flag_index
 from worlds.gstla.memory import (
@@ -560,6 +560,12 @@ class GSTLAClient(BizHawkClient):
             self.previous_death_link = ctx.last_death_link
 
     async def game_watcher(self, ctx: BizHawkClientContext) -> None:
+        try:
+            await self._watch_game(ctx)
+        except RequestFailedError as error:
+            logger.info(f'Lost connection to BizHawk: {error.args[0]}')
+
+    async def _watch_game(self, ctx: BizHawkClientContext) -> None:
         if ctx.server is None or ctx.server.socket.closed or ctx.slot is None:
             return
 
