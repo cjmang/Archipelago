@@ -678,7 +678,7 @@ class StatBoostFillerWeight(Range):
     display_name = 'Stat Boost Filler Weight'
     range_start = 0
     range_end = 100
-    default = 20
+    default = 25
 
 
 class UncommonConsumableFillerWeight(Range):
@@ -722,7 +722,7 @@ class ShopEquipmentFillerWeight(Range):
     display_name = 'Shop Equipment Filler Weight'
     range_start = 0
     range_end = 100
-    default = 10
+    default = 40
 
 
 class ArtifactsAreFiller(Toggle):
@@ -747,13 +747,13 @@ class CoinsFillerWeight(Range):
 
 class CommonConsumablesFillerWeight(Range):
     """The weight for a filler item to be a common consumable.
-    Examples of these are Herbs, Vials, Antidotes, Elixirs, Smoke Bombs, Lucky Medals and Game Tickets"""
+    Examples of these are Herbs, Vials, Antidotes, Elixirs, Smoke Bombs"""
 
     internal_name = 'common_consumable_filler_weight'
     display_name = 'Common Consumable Filler Weight'
     range_start = 0
     range_end = 100
-    default = 50
+    default = 0
 
 
 class LuckyMedalFillerWeight(Range):
