@@ -45,6 +45,8 @@ class ItemCategory(StrEnum):
     lucky_only = auto()
     non_vanilla = auto()
     vanilla_coins = auto()
+    lucky_medals = auto()
+    game_tickets = auto()
     misc = auto()
     remainder = auto()
 
