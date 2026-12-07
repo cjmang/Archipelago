@@ -34,6 +34,7 @@ class ItemCategory(StrEnum):
     characters = auto()
     mimics = auto()
     other_progression = auto()
+    battle_consumables = auto()
     useful_consumables = auto()
     forge_materials = auto()
     class_change_items = auto()

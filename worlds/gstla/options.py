@@ -747,10 +747,22 @@ class CoinsFillerWeight(Range):
 
 class CommonConsumablesFillerWeight(Range):
     """The weight for a filler item to be a common consumable.
-    Examples of these are Herbs, Vials, Antidotes, Elixirs, Smoke Bombs"""
+    These are the items that can be bought at a shop (plus Corn):
+    Herbs, Nuts, Vials, Antidotes, Elixirs, Sacred Feather, Corn"""
 
     internal_name = 'common_consumable_filler_weight'
     display_name = 'Common Consumable Filler Weight'
+    range_start = 0
+    range_end = 100
+    default = 0
+
+
+class BattleConsumableFillerWeight(Range):
+    """The weight for a filler item to be a battle item.
+    These are Smoke Bomb, Sleep Bomb, Oil Drop, Weasel's Claw, Bramble Seed and Crystal Powder."""
+
+    internal_name = 'battle_consumable_filler_weight'
+    display_name = 'Battle Consumable Filler Weight'
     range_start = 0
     range_end = 100
     default = 0
@@ -1038,5 +1050,6 @@ class GSTLAOptions(PerGameCommonOptions):
     shop_equipment_filler_weight: ShopEquipmentFillerWeight
     coins_filler_weight: CoinsFillerWeight
     common_consumable_filler_weight: CommonConsumablesFillerWeight
+    battle_consumable_filler_weight: BattleConsumableFillerWeight
     lucky_medal_filler_weight: LuckyMedalFillerWeight
     game_ticket_filler_weight: GameTicketFillerWeight
