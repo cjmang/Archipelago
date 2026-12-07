@@ -750,6 +750,7 @@ class CommonConsumablesFillerWeight(Range):
     These are the items that can be bought at a shop (plus Corn):
     Herbs, Nuts, Vials, Antidotes, Elixirs, Sacred Feather, Corn"""
 
+    # TODO: Should we remove Sacred Feathers altogether? We always have Avoid.
     internal_name = 'common_consumable_filler_weight'
     display_name = 'Common Consumable Filler Weight'
     range_start = 0
