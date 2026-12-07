@@ -76,6 +76,7 @@ CLASSIFICATION_OVERRIDES: dict[str, ItemClassification] = {
 
 OTHER_ITEM_GROUPS: dict[ItemCategory, set[int]] = {
     ItemCategory.stat_boosters: set(range(191, 197)),  # Power Bread through Lucky Pepper
+    ItemCategory.battle_consumables: {226, 227, 238, 239, 240, 241},  # Smoke Bomb, Oil Drop, etc.
     ItemCategory.useful_consumables: {183, 186, 189, 190},  # Potion, Psy Crystal, Water of Life, Mist Potion
     ItemCategory.forge_materials: set(range(429, 438)),  # Tear Stone through Orihalcon
     ItemCategory.class_change_items: set(range(443, 446)),  # Mysterious Card, Trainer's Whip, Tomegathericon

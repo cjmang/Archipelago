@@ -8,6 +8,7 @@ from .names import ItemName, LocationName
 from .options import (
     AddDummyItems,
     AddGs1Items,
+    BattleConsumableFillerWeight,
     CoinsFillerWeight,
     CommonConsumablesFillerWeight,
     ForgedEquipmentFillerWeight,
@@ -346,6 +347,7 @@ FILLER_WEIGHT_OPTIONS: dict[ItemCategory, type[WeightOption]] = {
     ItemCategory.rusty_items: RustyMaterialsFillerWeight,
     ItemCategory.shop_only: ShopEquipmentFillerWeight,
     ItemCategory.stat_boosters: StatBoostFillerWeight,
+    ItemCategory.battle_consumables: BattleConsumableFillerWeight,
     ItemCategory.useful_consumables: UncommonConsumableFillerWeight,
     ItemCategory.lucky_medals: LuckyMedalFillerWeight,
     ItemCategory.game_tickets: GameTicketFillerWeight,
