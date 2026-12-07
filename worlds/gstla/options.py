@@ -770,7 +770,8 @@ class BattleConsumableFillerWeight(Range):
 
 
 class LuckyMedalFillerWeight(Range):
-    """The weight for a filler item to be a Lucky Medal."""
+    """The weight for a filler item to be a Lucky Medal.
+    With "Item Shuffle: All Items", one Lucky Medal is always guaranteed to be in the item pool."""
 
     internal_name = 'lucky_medal_filler_weight'
     display_name = 'Lucky Medal Filler Weight'
