@@ -439,9 +439,10 @@ class GSTLAWorld(World):
                 self._character_levels.append((char.item_data.id - 0xD00, level))
 
     def _should_be_remote(self, location: GSTLALocation, ap_item: Item) -> bool:
-        if ap_item.player != self.player:
+        if ap_item.player != self.player or not isinstance(ap_item, GSTLAItem):
+            # Note: AP core can create items that are not gstla items, like "Nothing" with ID "-1".
             return True
-        if isinstance(ap_item, GSTLAItem) and ap_item.item_data.type == ItemType.Djinn:
+        if ap_item.item_data.type == ItemType.Djinn:
             return False
         coop_opt = self.options.coop.value
         if coop_opt == 0:

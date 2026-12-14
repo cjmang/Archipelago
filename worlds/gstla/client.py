@@ -417,8 +417,8 @@ class GSTLAClient(BizHawkClient):
         end = len(ctx.items_received)
         for i in range(self.summon_item_index, end):
             item = ctx.items_received[i]
-            itemdata = self.game_data.item_by_id[item.item]
-            if itemdata.type == ItemType.Summon:
+            itemdata = self.game_data.item_by_id.get(item.item)
+            if itemdata is not None and itemdata.type == ItemType.Summon:
                 self.summons.add(itemdata.id)
         self.summon_item_index = end
 
@@ -476,6 +476,10 @@ class GSTLAClient(BizHawkClient):
     def _should_give_to_player(self, ctx: BizHawkClientContext, item: NetworkItem) -> bool:
         logger.debug('item: %s flags: %s location: %s coop: %s', item.item, item.flags, item.location, self.coop)
         if item.item in self.game_data.event_locations:
+            return False
+        if item.item not in self.game_data.item_by_id:
+            # There can be items that come from core itself, specifically "Nothing" with ID "-1"
+            logger.debug('Cannot give item %d: not a GSTLA item', item.item)
             return False
         if item.item in self.game_data.djinn:
             # Since currently we cannot deliver djinns, we'll have to make this exception here.

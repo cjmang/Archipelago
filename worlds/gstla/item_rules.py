@@ -1,14 +1,14 @@
 from typing import TYPE_CHECKING
 
+from BaseClasses import Item
 from worlds.generic.Rules import add_item_rule
 from .game_data.coins import COIN_ID_OFFSET
 from .game_data.loader import load_game_data
 from .gstla_types import LocationRestriction, LocationType
-from .items import ItemType
+from .items import GSTLAItem, ItemType
 from .names import ItemName, LocationName
 
 if TYPE_CHECKING:
-    from .items import GSTLAItem
     from .world import GSTLAWorld
 
 
@@ -19,9 +19,8 @@ class _RestrictionRule:
         self.player = player
         self.loc_restrictions = loc_restrictions
 
-    def __call__(self, item: 'GSTLAItem') -> bool:
-        # Really the type should be 'GSTLAItem' -> bool, but I dunno how to get around python typing
-        if item.player != self.player:
+    def __call__(self, item: Item) -> bool:
+        if item.player != self.player or not isinstance(item, GSTLAItem):
             return True
         ret = True
         if self.loc_restrictions & LocationRestriction.NoMimic > 0:
@@ -60,17 +59,24 @@ def set_item_rules(world: 'GSTLAWorld'):
             lambda item: item.player == player and item.name in characters,
         )
 
+    def is_gstla_item(item: Item) -> bool:
+        return item.player == player and isinstance(item, GSTLAItem)
+
     # Starting character inventories can't handle remote items right now
-    add_item_rule(world.get_location(LocationName.Idejima_Shamans_Rod), lambda item: item.player == player)
-    add_item_rule(world.get_location(LocationName.Idejima_Growth), lambda item: item.player == player)
-    add_item_rule(world.get_location(LocationName.Idejima_Whirlwind), lambda item: item.player == player)
-    add_item_rule(world.get_location(LocationName.Idejima_Mind_Read), lambda item: item.player == player)
-    add_item_rule(world.get_location(LocationName.Kibombo_Douse_Drop), lambda item: item.player == player)
-    add_item_rule(world.get_location(LocationName.Kibombo_Frost_Jewel), lambda item: item.player == player)
-    add_item_rule(world.get_location(LocationName.Contigo_Catch_Beads), lambda item: item.player == player)
-    add_item_rule(world.get_location(LocationName.Contigo_Carry_Stone), lambda item: item.player == player)
-    add_item_rule(world.get_location(LocationName.Contigo_Lifting_Gem), lambda item: item.player == player)
-    add_item_rule(world.get_location(LocationName.Contigo_Orb_of_Force), lambda item: item.player == player)
+    starter_items = [
+        LocationName.Idejima_Shamans_Rod,
+        LocationName.Idejima_Growth,
+        LocationName.Idejima_Whirlwind,
+        LocationName.Idejima_Mind_Read,
+        LocationName.Kibombo_Douse_Drop,
+        LocationName.Kibombo_Frost_Jewel,
+        LocationName.Contigo_Catch_Beads,
+        LocationName.Contigo_Carry_Stone,
+        LocationName.Contigo_Lifting_Gem,
+        LocationName.Contigo_Orb_of_Force,
+    ]
+    for starter_item in starter_items:
+        add_item_rule(world.get_location(starter_item), is_gstla_item)
 
     for loc in [
         x.location_data
