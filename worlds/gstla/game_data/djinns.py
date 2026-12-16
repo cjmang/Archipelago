@@ -17,7 +17,7 @@ DJINN_MAPPING_TABLE_RANGE = MemoryRange(DJINN_MAPPING_TABLE_ADDR, 2 * DJINN_COUN
 
 
 def djinn_to_flag_index(element: int, index: int) -> int:
-    # (ElementType.Earth, index 0) == 40 (or 0x30)
+    # (ElementType.Earth, index 0) == 48 (or 0x30)
     return DJINN_FLAG_START + element * DJINN_FLAGS_PER_ELEMENT + index
 
 
