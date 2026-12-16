@@ -79,7 +79,7 @@ class GameState(NamedTuple):
 
 
 FLAG_START = 0x40
-FLAG_ARRAY_RANGE = MemoryRange(FLAG_START, 0x200, MemoryDomain.EWRAM)  # not sure if 0x200 is enough?
+FLAG_ARRAY_RANGE = MemoryRange(FLAG_START, 0x200, MemoryDomain.EWRAM)
 
 MAP_ID = MemoryRange(0x428, 2, MemoryDomain.EWRAM)
 ENTRANCE_ID = MemoryRange(0x42A, 2, MemoryDomain.EWRAM)
