@@ -17,8 +17,10 @@ from worlds.gstla.memory import (
     AP_ITEM_SLOT,
     AP_ITEMS_RECEIVED,
     GAME_STATE_READS,
+    ROM_AP_FEATURE_FLAGS,
     ROM_GAME_NAME,
     ROM_SLOT_NAME,
+    APFeatureFlag,
     GameState,
 )
 from .deathlink import PARTY_STATE_READS, DeathDeliverer, PartyState
@@ -302,6 +304,7 @@ class GSTLAClient(BizHawkClient):
         super().__init__()
         self.game_data = load_game_data()
 
+        self.rom_features: APFeatureFlag = APFeatureFlag(0)
         self.slot_name = ''
         self.flag_map: defaultdict[int, set[int]] = defaultdict(lambda: set())
         self.event_flag_map: defaultdict[int, set[int]] = defaultdict(lambda: set())
@@ -352,6 +355,11 @@ class GSTLAClient(BizHawkClient):
                 if cmd in ctx.command_processor.commands:
                     ctx.command_processor.commands.pop(cmd)
             return False
+
+        (feature_bytes,) = await read(ctx.bizhawk_ctx, [ROM_AP_FEATURE_FLAGS])
+        self.rom_features = APFeatureFlag(int.from_bytes(feature_bytes, 'little'))
+        logger.debug('ROM Feature Flags: %r', self.rom_features)
+
         ctx.game = self.game
         # TODO: would like to verify that the ROM is the correct one somehow
         # Possibly verify the seed; would also be nice to have the slot name encoded
@@ -364,6 +372,7 @@ class GSTLAClient(BizHawkClient):
         for cmd, func in commands:
             if cmd not in ctx.command_processor.commands:
                 ctx.command_processor.commands[cmd] = func
+
         ctx.items_handling = 0b111
         ctx.watcher_timeout = 0.125
         ctx.text_passthrough_categories.add(TextCategory.OUTGOING)
@@ -492,6 +501,45 @@ class GSTLAClient(BizHawkClient):
         else:
             await write(ctx.bizhawk_ctx, [AP_ITEM_SLOT.to_write(item.item)])
 
+    def _should_deliver_djinn(self, item: NetworkItem) -> bool:
+        """
+        As of the time of writing, the djinns brought by recruited characters would be duplicated,
+        if we already have them.
+
+        Example for Seed "1":
+        Start a new seed and recruit Garet with his two djinns. These are now marked as obtained.
+        If we start a new save, these two djinns would be delivered to Felix or the 2nd character.
+        After we recruit Garet, he brings his djinns regardless, because the rando does not check for existing djinns.
+        That's why if the "basic djinn delivery" feature flag is set, we ignore these char-bound djinns.
+
+        The end goal would be to let AP handle all djinns, for which there is the "full djinn delivery" flag,
+        which is not yet fully implemented. Once it is, it's up to us to deliver the djinns.
+        We will then have to send a "AP handles all djinns" setting when creating the ROM.
+        Only then will that feature flag be set in the first place.
+
+        Also note: This djinn delivery behavior clashes a bit with the established remote/coop option.
+        If coop is off, we treat some items as "local", which means they won't be delivered on a fresh save.
+        If coop is on, all items are treated as "remote", which *will* deliver them.
+        Djinn delivery is exempt from this and we always treat djinns as "remote".
+        This is because they might be part of a goal and the PopTracker shows what the server thinks is collected,
+        not what the client actually has.
+
+        The current exception to this is that the full djinn delivery is not supported yet,
+        so only the djinns that are *not* in party_djinn_location_ids can be sent to the client.
+        All character-bound ones will have to come from those characters, which might be local.
+        TODO: We would be able to circumvent this by also treating characters as "remote". This should be the next step.
+        """
+        supports_basic_djinn_delivery = APFeatureFlag.BASIC_DJINN_DELIVERY in self.rom_features
+        supports_full_djinn_delivery = APFeatureFlag.FULL_DJINN_DELIVERY in self.rom_features
+
+        if not supports_basic_djinn_delivery:
+            return False
+
+        if not supports_full_djinn_delivery and item.location in self.party_djinn_location_ids:
+            return False
+
+        return self.game_data.djinn[item.item].flag_index not in self.possessed_djinn
+
     def _should_give_to_player(self, ctx: BizHawkClientContext, item: NetworkItem) -> bool:
         logger.debug('item: %s flags: %s location: %s coop: %s', item.item, item.flags, item.location, self.coop)
         if item.item in self.game_data.event_locations:
@@ -501,17 +549,7 @@ class GSTLAClient(BizHawkClient):
             logger.debug('Cannot give item %d: not a GSTLA item', item.item)
             return False
         if item.item in self.game_data.djinn:
-            # As of right now, the djinns brought be the characters would be duplicated if we already have them.
-            # To replicate:
-            # start new seed, recruit garet, get his two djinns, restart the game, we obtain those two djinns,
-            # and after we recruit garet, he brings his two djinns regardless. Now we have two Waft and Petra.
-            # This has to preferably be fixed inside the rando itself already.
-            if item.location in self.party_djinn_location_ids:
-                return False
-
-            # Found djinns should be delivered regardless of remote/coop on/off.
-            # Otherwise the Poptracker would show djinns already collected when they're not.
-            return self.game_data.djinn[item.item].flag_index not in self.possessed_djinn
+            return self._should_deliver_djinn(item)
         if ctx.slot != item.player:
             return True
         if item.location < 0:

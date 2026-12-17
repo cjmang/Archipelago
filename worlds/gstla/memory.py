@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from enum import StrEnum
+from enum import IntFlag, StrEnum
 from typing import TYPE_CHECKING, NamedTuple
 
 if TYPE_CHECKING:
@@ -78,6 +78,18 @@ class GameState(NamedTuple):
         return self.map_id > 0x01
 
 
+class APFeatureFlag(IntFlag):
+    """
+    These are the AP-specific ROM flags starting at 0xFA0280.
+
+    The plan here is to use 0xFA0280-0xFA0283 for these feature flags and 0xFA0284 to 0xFA028F for any other AP-specific
+    data we might want to store.
+    """
+
+    BASIC_DJINN_DELIVERY = 1 << 0  # supports delivery of 46 djinns that aren't brought by characters
+    FULL_DJINN_DELIVERY = 1 << 1  # let AP handle *all* djinns, including the ones brought by characters. Unused for now
+
+
 FLAG_START = 0x40
 FLAG_ARRAY_RANGE = MemoryRange(FLAG_START, 0x200, MemoryDomain.EWRAM)  # not sure if 0x200 is enough?
 
@@ -121,4 +133,6 @@ CHARACTER_STATUS_BYTE_OFFSET = 0x131  # 0 = none, 1 = poison, 2 = venom, ...
 
 ROM_GAME_NAME = MemoryRange(0xA0, 0x12, MemoryDomain.ROM)
 ROM_SLOT_NAME = MemoryRange(0xFFF000, 64, MemoryDomain.ROM)
+# ROM_RANDO_FEATURE_FLAGS = MemoryRange(0xFA0200, X, MemoryDomain.ROM)  # unused until the rando rewrite is done
+ROM_AP_FEATURE_FLAGS = MemoryRange(0xFA0280, 4, MemoryDomain.ROM)
 AUTO_RUN_PATCH_ADDRESSES = (0x26361, 0x270A5, 0x279DD, 0x1007900)
