@@ -360,6 +360,10 @@ class GSTLAClient(BizHawkClient):
         self.rom_features = APFeatureFlag(int.from_bytes(feature_bytes, 'little'))
         logger.debug('ROM Feature Flags: %r', self.rom_features)
 
+        # Gotta reset this when the rom changes. Otherwise djinns might be marked as collected by accident.
+        # TODO: Put this in some extra reset() func with other values that need resetting.
+        self.djinn_ram_to_rom = {}
+
         ctx.game = self.game
         # TODO: would like to verify that the ROM is the correct one somehow
         # Possibly verify the seed; would also be nice to have the slot name encoded
@@ -503,8 +507,8 @@ class GSTLAClient(BizHawkClient):
 
     def _should_deliver_djinn(self, item: NetworkItem) -> bool:
         """
-        As of the time of writing, the djinns brought by recruited characters would be duplicated,
-        if we already have them.
+        Delivering djinns is not as straightforward as one might think.
+        We have multiple ways we need to handle djinn delivery based on which feature flags are set in the ROM.
 
         Example for Seed "1":
         Start a new seed and recruit Garet with his two djinns. These are now marked as obtained.
@@ -532,13 +536,27 @@ class GSTLAClient(BizHawkClient):
         supports_basic_djinn_delivery = APFeatureFlag.BASIC_DJINN_DELIVERY in self.rom_features
         supports_full_djinn_delivery = APFeatureFlag.FULL_DJINN_DELIVERY in self.rom_features
 
+        djinn = self.game_data.djinn[item.item]
+        djinn_flag = self.djinn_ram_to_rom[djinn.flag_index]
+        is_party_djinn = self.djinn_flag_to_loc_id[djinn_flag] in self.party_djinn_location_ids
+        was_cheated = item.location < 0  # via "!getitem", "/send" or start inventory
+
         if not supports_basic_djinn_delivery:
+            if was_cheated:
+                logger.info('%s was not delivered: this ROM cannot receive djinn', djinn.name)
             return False
 
-        if not supports_full_djinn_delivery and item.location in self.party_djinn_location_ids:
+        if not supports_full_djinn_delivery and is_party_djinn:
+            if was_cheated:
+                logger.info('%s was not delivered: it comes with a party member in this seed', djinn.name)
             return False
 
-        return self.game_data.djinn[item.item].flag_index not in self.possessed_djinn
+        if djinn.flag_index in self.possessed_djinn:
+            if was_cheated:
+                logger.info('%s was not delivered: you already own it', djinn.name)
+            return False
+
+        return True
 
     def _should_give_to_player(self, ctx: BizHawkClientContext, item: NetworkItem) -> bool:
         logger.debug('item: %s flags: %s location: %s coop: %s', item.item, item.flags, item.location, self.coop)
