@@ -400,6 +400,7 @@ class GSTLAClient(BizHawkClient):
             if self.death_link_initialized_for != (ctx.server_seed_name, args.get('slot')):
                 # reset deathlink when either the server or slot changes.
                 self.death_link_initialized_for = None
+                self.death_deliverer.reset()
 
     async def _load_djinn(self, ctx: BizHawkClientContext) -> None:
         if self.djinn_ram_to_rom:
