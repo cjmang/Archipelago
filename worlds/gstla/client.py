@@ -335,6 +335,23 @@ class GSTLAClient(BizHawkClient):
         self.death_link_initialized_for: tuple[str | None, int | None] | None = None  # (seed, slot)
         self.previous_death_link: float = 0.0
 
+    def _reset_session_state(self) -> None:
+        # Preliminary, should probably be migrated to some proper Session instance or something like that.
+        self.goals = GoalManager()
+        self.goal_map = {}
+        self.djinn_ram_to_rom = {}
+        self.checked_djinn = set()
+        self.possessed_djinn = set()
+        self.djinn_last_count = 0
+        self.summons = set()
+        self.summon_item_index = 0
+        self.local_events = set()
+        self.local_locations = set()
+        self.was_in_game = False
+        self.coop = 0
+        self.last_map = 0
+        self.last_entrance = 0
+
     async def validate_rom(self, ctx: BizHawkClientContext):
         from worlds._bizhawk.context import TextCategory
 
@@ -347,6 +364,7 @@ class GSTLAClient(BizHawkClient):
                     ctx.command_processor.commands.pop(cmd)
             return False
         ctx.game = self.game
+        self._reset_session_state()
         # TODO: would like to verify that the ROM is the correct one somehow
         # Possibly verify the seed; would also be nice to have the slot name encoded
         # in the rom somewhere, though not necessary
@@ -377,9 +395,12 @@ class GSTLAClient(BizHawkClient):
         await ctx.update_death_link(enabled)
 
     def on_package(self, ctx: BizHawkClientContext, cmd: str, args: dict) -> None:
-        if cmd == 'Connected' and self.death_link_initialized_for != (ctx.server_seed_name, args.get('slot')):
-            # reset deathlink when either the server or slot changes.
-            self.death_link_initialized_for = None
+        if cmd == 'Connected':
+            self._reset_session_state()
+            if self.death_link_initialized_for != (ctx.server_seed_name, args.get('slot')):
+                # reset deathlink when either the server or slot changes.
+                self.death_link_initialized_for = None
+                self.death_deliverer.reset()
 
     async def _load_djinn(self, ctx: BizHawkClientContext) -> None:
         if self.djinn_ram_to_rom:
