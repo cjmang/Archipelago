@@ -16,6 +16,7 @@ from worlds.gstla.game_data.djinns import DJINN_MAPPING_TABLE_RANGE, djinn_to_fl
 from worlds.gstla.memory import (
     AP_ITEM_SLOT,
     AP_ITEMS_RECEIVED,
+    ENEMY_DEFEAT_FLAGS,
     GAME_STATE_READS,
     ROM_GAME_NAME,
     ROM_SLOT_NAME,
@@ -335,6 +336,8 @@ class GSTLAClient(BizHawkClient):
         self.death_link_initialized_for: tuple[str | None, int | None] | None = None  # (seed, slot)
         self.previous_death_link: float = 0.0
 
+        self.previous_enemy_defeat_flags: set[int] | None = None  # TEMP
+
     async def validate_rom(self, ctx: BizHawkClientContext):
         from worlds._bizhawk.context import TextCategory
 
@@ -427,6 +430,13 @@ class GSTLAClient(BizHawkClient):
             if flags.is_set(owned_djinn_flag):
                 self.checked_djinn.add(location_flag)
                 self.possessed_djinn.add(owned_djinn_flag)
+
+    def _watch_enemy_defeat_flags(self, flags: FlagArray) -> None:
+        current = {flag for flag in ENEMY_DEFEAT_FLAGS if flags.is_set(flag)}
+        if self.previous_enemy_defeat_flags is not None:
+            for flag in sorted(current - self.previous_enemy_defeat_flags):
+                logger.info(f'Enemy defeat flag set: {hex(flag)} (id {hex(flag - ENEMY_DEFEAT_FLAGS.start)})')
+        self.previous_enemy_defeat_flags = current
 
     def _scan_flags(self, flags: FlagArray) -> tuple[set[int], set[int]]:
         location_ids: set[int] = set()
@@ -591,6 +601,7 @@ class GSTLAClient(BizHawkClient):
             # TODO: if the player goes back into the save file should we reset some things?
             self.local_locations = set()
             self.was_in_game = False
+            self.previous_enemy_defeat_flags = None
             logger.debug('Not in game...')
             return
 
@@ -616,6 +627,8 @@ class GSTLAClient(BizHawkClient):
         await self._load_djinn(ctx)
         self.temp_locs, self.temp_events = self._scan_flags(game_state.flags)
         self._check_djinn_flags(game_state.flags)
+
+        self._watch_enemy_defeat_flags(game_state.flags)
 
         await self._receive_items(ctx, game_state)
 

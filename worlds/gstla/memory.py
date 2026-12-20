@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from enum import StrEnum
 from typing import TYPE_CHECKING, NamedTuple
 
@@ -54,6 +55,12 @@ class FlagArray:
         return bool(self._data[byte_idx] & (1 << bit_idx))
 
 
+def _dump_enemies(data: bytes):
+    # from 0x600 to 0x7FF
+    logger = logging.getLogger('Client')
+    logger.debug(f'{data!r}\n')
+
+
 class GameState(NamedTuple):
     map_id: int
     entrance_id: int
@@ -80,6 +87,7 @@ class GameState(NamedTuple):
 
 FLAG_START = 0x40
 FLAG_ARRAY_RANGE = MemoryRange(FLAG_START, 0x200, MemoryDomain.EWRAM)
+ENEMY_DEFEAT_FLAGS = range(0x600, 0x800)
 
 MAP_ID = MemoryRange(0x428, 2, MemoryDomain.EWRAM)
 ENTRANCE_ID = MemoryRange(0x42A, 2, MemoryDomain.EWRAM)
