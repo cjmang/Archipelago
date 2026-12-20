@@ -1,6 +1,6 @@
 from worlds.gstla.names import ItemName
 
-# Initially scored by their respective shop prices divided by amount of items in a category w/o respect to stats
+# Initially scored by their respective shop prices based on their position in a category w/o respect to stats
 EQUIPMENT_SCORES: dict[str, int] = {
     # Weapons
     ItemName.Machete: 0,
