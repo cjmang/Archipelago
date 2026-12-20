@@ -2,14 +2,12 @@ from dataclasses import dataclass
 from typing import Self
 
 from BaseClasses import ItemClassification
+from worlds.gstla.game_data.equipment_scores import EQUIPMENT_SCORES
 from worlds.gstla.gstla_types import ItemCategory, ItemFlag, ItemType
 from worlds.gstla.names import ItemName
 from .base import BaseItem, read_json
 from .item_sources import get_item_sources
 
-# TODO: I (draca) have a feeling that the balancing on these is off.
-#       From the 7-8 runs I've played now, it seems like Shirts and Boots are extremely rare?
-#       I get so many weapons not knowing what to do with them, but seemingly no Shirts & Boots?
 ALWAYS_USEFUL_EQUIPMENT_TYPES = {ItemType.Shirt, ItemType.Boots, ItemType.Ring}
 USEFUL_IF_RARE_EQUIPMENT_TYPES = {ItemType.Weapon, ItemType.Armor, ItemType.Shield, ItemType.Helm}
 RUSTY_ITEM_IDS = {417, 418, 419, 420, 421, 422, 423, 424, 425, 426, 427}
@@ -90,6 +88,10 @@ class EquipmentItem(BaseItem):
         if self.ap_id in sources.lucky:
             return ItemCategory.lucky_only
         return ItemCategory.non_vanilla
+
+    @property
+    def score(self) -> int | None:
+        return EQUIPMENT_SCORES.get(self.name)
 
     @classmethod
     def load(cls) -> tuple[Self, ...]:
