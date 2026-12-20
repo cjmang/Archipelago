@@ -731,7 +731,7 @@ class ShopEquipmentFillerWeight(Range):
     display_name = 'Shop Equipment Filler Weight'
     range_start = 0
     range_end = 100
-    default = 40
+    default = 0
 
 
 class ArtifactsAreFiller(Toggle):
@@ -751,7 +751,7 @@ class CoinsFillerWeight(Range):
     display_name = 'Coin Filler Weight'
     range_start = 0
     range_end = 100
-    default = 15
+    default = 30
 
 
 class CommonConsumablesFillerWeight(Range):
