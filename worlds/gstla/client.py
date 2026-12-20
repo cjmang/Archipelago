@@ -432,10 +432,23 @@ class GSTLAClient(BizHawkClient):
                 self.possessed_djinn.add(owned_djinn_flag)
 
     def _watch_enemy_defeat_flags(self, flags: FlagArray) -> None:
+        """
+        Giant Bat: 0x6E6 (ID 0xE6)
+        Wild Wolf: 0x675 (ID 0x75)
+
+        directly after their death animation while in the fight.
+        maybe we could also add text add the end of the fight?
+        aka "You got X experience points. \n xyz \n You defeated XYZ for the first time. Found AP Token" or something?
+
+        """
         current = {flag for flag in ENEMY_DEFEAT_FLAGS if flags.is_set(flag)}
         if self.previous_enemy_defeat_flags is not None:
             for flag in sorted(current - self.previous_enemy_defeat_flags):
-                logger.info(f'Enemy defeat flag set: {hex(flag)} (id {hex(flag - ENEMY_DEFEAT_FLAGS.start)})')
+                enemy_id_ig = flag - ENEMY_DEFEAT_FLAGS.start
+                enemy_id_json = enemy_id_ig - 7  # expected
+                logger.info(
+                    f'Enemy defeat flag set: {hex(flag).upper()} (ID {enemy_id_ig}) should eq {enemy_id_json}'
+                )
         self.previous_enemy_defeat_flags = current
 
     def _scan_flags(self, flags: FlagArray) -> tuple[set[int], set[int]]:
