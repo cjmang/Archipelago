@@ -435,11 +435,13 @@ class GSTLAClient(BizHawkClient):
         """
         Giant Bat: 0x6E6 (ID 0xE6)
         Wild Wolf: 0x675 (ID 0x75)
+        Cuttle: 0X654 (ID 84) should eq 77 (yes it does, whee)
 
         directly after their death animation while in the fight.
         maybe we could also add text add the end of the fight?
         aka "You got X experience points. \n xyz \n You defeated XYZ for the first time. Found AP Token" or something?
 
+        memory.write_u16_le(0x30164, 97, "EWRAM") <- 97 is tentacle guy from ship (as enemy group)
         """
         current = {flag for flag in ENEMY_DEFEAT_FLAGS if flags.is_set(flag)}
         if self.previous_enemy_defeat_flags is not None:
