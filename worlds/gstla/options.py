@@ -632,10 +632,19 @@ class MimicTrapWeight(Range):
 
 
 class ScaleMimics(Toggle):
-    """Whether the strength of mimics should be scaled based on the sphere they are in.  Increases generation time"""
+    """Whether the strength of mimics should be scaled based on the sphere they are in. Increases generation time"""
 
     internal_name = 'scale_mimics'
     display_name = 'Scale Mimics'
+    default = 1
+
+
+class ScaleEquipment(Toggle):
+    """Whether the strength of your equipment should be scaled based on the sphere it is in. Increases generation time
+    Note that this setting can be void if used together with adjust_equip_stats or other gear shuffles."""
+
+    internal_name = 'scale_equipment'
+    display_name = 'Scale Equipment'
     default = 1
 
 
@@ -1010,6 +1019,7 @@ class GSTLAOptions(PerGameCommonOptions):
     shuffle_armour_effect: ShuffleArmEffect
     randomize_curses: RandomizeEqCurses
     remove_all_curses: RemoveCurses
+    scale_equipment: ScaleEquipment
 
     # Misc
     show_items_outside_chest: VisibleItems

@@ -1,6 +1,8 @@
 from worlds.gstla.names import ItemName
 
 # Initially scored by their respective shop prices based on their position in a category w/o respect to stats
+# TODO: Since the first few entries for each category are basically always just trash,
+#       we gotta implement a minimum score. 15ish seems fine? Or set unwanted stuff to 0? - Or we just ignore shop-only
 EQUIPMENT_SCORES: dict[str, int] = {
     # Weapons
     ItemName.Machete: 0,

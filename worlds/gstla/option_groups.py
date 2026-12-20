@@ -62,6 +62,7 @@ from .options import (
     ScaleCharacters,
     ScaleCoinsGained,
     ScaleDjinnBattleDifficulty,
+    ScaleEquipment,
     ScaleExpGained,
     ScaleMimics,
     SecondStartingCharacter,
@@ -152,6 +153,7 @@ gstla_option_groups = [
             ShuffleArmEffect,
             RandomizeEqCurses,
             RemoveCurses,
+            ScaleEquipment,
         ],
     ),
     OptionGroup(

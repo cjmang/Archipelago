@@ -326,7 +326,10 @@ class GSTLAWorld(World):
         should_scale = False
 
         for world in multiworld.get_game_worlds(GSTLAWorld.game):
-            if isinstance(world, GSTLAWorld) and (world.options.scale_mimics or world.options.scale_characters):
+            if not isinstance(world, GSTLAWorld):
+                continue
+
+            if world.options.scale_mimics or world.options.scale_characters or world.options.scale_equipment:
                 should_scale = True
 
         if should_scale:
