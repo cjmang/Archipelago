@@ -10,6 +10,7 @@ import orjson
 from .characters import Character
 from .coins import Coins
 from .djinns import Djinn, DjinnLocation
+from .enemies import load_enemy_mapping
 from .equipment import EquipmentItem
 from .events import Event, EventLocation
 from .items import VanillaItem
@@ -39,6 +40,7 @@ class GameData:
     psynergy: Mapping[int, LearnedPsynergy]
     psynergy_items: Mapping[int, PsynergyItem]
     summons: Mapping[int, Summon]
+    enemies: Mapping[int, str]
 
     # item_by_id and item_by_name are the things actually read by AP (probably want to rename to items_*)
     item_by_id: Mapping[int, ItemData]
@@ -143,4 +145,5 @@ def load_game_data() -> GameData:
         djinn_locations=djinn_locations,
         event_locations=event_locations,
         locations_by_type={loc_type: tuple(locs) for loc_type, locs in locations_by_type.items()},
+        enemies=load_enemy_mapping()
     )

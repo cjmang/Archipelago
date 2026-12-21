@@ -436,6 +436,7 @@ class GSTLAClient(BizHawkClient):
         Giant Bat: 0x6E6 (ID 0xE6)
         Wild Wolf: 0x675 (ID 0x75)
         Cuttle: 0X654 (ID 84) should eq 77 (yes it does, whee)
+        Punch Ant: 0X647 (ID 71) should eq 64
 
         directly after their death animation while in the fight.
         maybe we could also add text add the end of the fight?
@@ -448,8 +449,9 @@ class GSTLAClient(BizHawkClient):
             for flag in sorted(current - self.previous_enemy_defeat_flags):
                 enemy_id_ig = flag - ENEMY_DEFEAT_FLAGS.start
                 enemy_id_json = enemy_id_ig - 7  # expected
+                expected_enemy_name = self.game_data.enemies.get(enemy_id_json)
                 logger.info(
-                    f'Enemy defeat flag set: {hex(flag).upper()} (ID {enemy_id_ig}) should eq {enemy_id_json}'
+                    f'{expected_enemy_name} (?): {hex(flag).upper()} (ID {enemy_id_ig}) should eq {enemy_id_json}'
                 )
         self.previous_enemy_defeat_flags = current
 
