@@ -10,7 +10,6 @@ dev = [
     "rust-just>=1.59.0",
 
     # The ones below are just for proper type checking with pyrefly
-    "orjson",  # installed via AP itself
     "requests",  # from requirements.txt
 ]
 

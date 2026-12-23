@@ -1,10 +1,9 @@
+import json
 from abc import ABC, abstractmethod
 from importlib.resources import files
 from inspect import get_annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self
-
-import orjson
 
 from worlds.gstla.gstla_types import ItemCategory, ItemData, ItemType, LocationData, LocationRestriction, LocationType
 
@@ -16,12 +15,12 @@ PKG_ROOT = files('worlds.gstla')
 
 
 def read_json(path: str | Path) -> Any:
-    return orjson.loads((PKG_ROOT / str(path)).read_bytes())
+    return json.loads((PKG_ROOT / str(path)).read_bytes())
 
 
 def read_json_dir(path: str | Path) -> dict[str, Any]:
     directory = PKG_ROOT / str(path)
-    return {file.name: orjson.loads(file.read_bytes()) for file in directory.iterdir() if file.name.endswith('.json')}
+    return {file.name: json.loads(file.read_bytes()) for file in directory.iterdir() if file.name.endswith('.json')}
 
 
 def _check_required_fields(cls: 'type[BaseItem | BaseLocation]') -> None:

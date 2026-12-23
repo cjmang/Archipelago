@@ -5,8 +5,6 @@ from dataclasses import dataclass
 from functools import cache
 from typing import TYPE_CHECKING, TypeVar
 
-import orjson
-
 from .characters import Character
 from .coins import Coins
 from .djinns import Djinn, DjinnLocation
@@ -55,21 +53,6 @@ class GameData:
     location_by_name: Mapping[str, LocationData]
     event_by_name: Mapping[str, LocationData]
     locations_by_type: Mapping[LocationType, tuple[LocationData, ...]]
-
-    def dump_by_id(self):
-        # TODO: classification flag into str?
-        data = orjson.dumps(
-            self.item_by_id, option=orjson.OPT_INDENT_2 | orjson.OPT_SORT_KEYS | orjson.OPT_NON_STR_KEYS
-        )
-        # print(data.decode())
-        return data.decode()
-
-    def dump_by_name(self):
-        data = orjson.dumps(
-            self.item_by_name, option=orjson.OPT_INDENT_2 | orjson.OPT_SORT_KEYS | orjson.OPT_NON_STR_KEYS
-        )
-        # print(data.decode())
-        return data.decode()
 
 
 def _get_rows_by_ap_id(rows: tuple[RowT, ...]) -> dict[int, RowT]:
