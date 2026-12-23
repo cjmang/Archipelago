@@ -12,8 +12,8 @@ on:
 permissions: {}
 
 env:
-  AP_VERSION: '0.6.7'
-  PYTHON_VERSION: '3.11'  # minimum version for 0.6.7 + 0.6.8, also see pyproject.toml
+  AP_VERSION: '0.6.8'
+  PYTHON_VERSION: '3.12'  # same as AP 0.6.8 Linux release build (Windows has 3.13), also see pyproject.toml
 
 jobs:
   check:

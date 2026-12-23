@@ -9,7 +9,8 @@ You can find the reasoning for this in [cjmang/Archipelago#68](https://github.co
 
 ### Prerequisites
 
-1. A clone of [Archipelago](https://github.com/ArchipelagoMW/Archipelago) with its own virtual environment,
+1. A clone of [Archipelago](https://github.com/ArchipelagoMW/Archipelago) (0.6.8 or newer) with its own virtual environment
+   (Python 3.12 or 3.13),
    set up as described
    in [Running From Source](https://github.com/ArchipelagoMW/Archipelago/blob/main/docs/running%20from%20source.md).
    Make sure you install the `requirements.txt`, `ci-requirements.txt` (and optionally the
@@ -41,10 +42,10 @@ You can find the reasoning for this in [cjmang/Archipelago#68](https://github.co
 | `just lint`, `just check-format`, `just check-types` | Linting (ruff), Check formatting (ruff), Check types (pyrefly) (also see `just check` to run all)   |
 | `just check`                                         | Run the linter, format and type checks via ruff and pyrefly.                                        |
 | `just test`                                          | Run our world's tests with the Archipelago interpreter. Arguments will be passed through to pytest. |
-| `just test-general`                                  | Run the Archipelago generic world tests for our world. Should only be used on AP 0.6.8+             |
+| `just test-general`                                  | Run the Archipelago generic world tests for our world.                                              |
 | `just start-server`                                  | Generates a single-player multiworld from `fixtures/gstla-test.yaml` and hosts it locally.          |
 | `just start-client`                                  | Starts the BizHawk client against the local server.                                                 |
-| `just build`                                         | Builds the actual .apworld file and moves it to `build/gstla.apworld`. Needs AP 0.6.8+              |
+| `just build`                                         | Builds the actual .apworld file and moves it to `build/gstla.apworld`.                              |
 
 ### Editors
 

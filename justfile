@@ -15,7 +15,7 @@ seed := env("SEED")
 temp_ap_dir := justfile_directory() / ".ap"
 
 export SKIP_REQUIREMENTS_UPDATE := "1"
-export AP_TEST_WORLDS := "gstla"  # 0.6.8 only
+export AP_TEST_WORLDS := "gstla"
 
 build_dir := justfile_directory() / "build"
 pycharm_linked_entries := "AutoWorld.py Files.py _bizhawk generic"
@@ -52,8 +52,6 @@ test *args: setup
     {{python}} -m pytest worlds/gstla/test {{args}}
 
 
-# Requires AP 0.6.8+ to respect AP_TEST_WORLDS.
-# You can still run it with 0.6.7, but it'll take ~20 mins instead of 2.
 [working-directory: 'external/archipelago']
 test-general *args: setup
     {{python}} -m pytest test/general -m world {{args}}
@@ -71,8 +69,7 @@ check-types: setup
 check: lint check-format check-types
 
 
-# Somewhat requires AP 0.6.8+. 0.6.7 has no --skip_open_folder and theoretically opens a file browser instead :|
-# Also logs a few warnings/errors for other APWorlds. Can't turn off that they are even loaded. It is how it is.
+# Logs a few warnings/errors for other APWorlds. Can't turn off that they are even loaded. It is how it is.
 [unix]
 [working-directory: 'external/archipelago']
 build: setup
