@@ -56,6 +56,38 @@ class RandoSettings:
     no_learning: BoolFlag
     class_stats: BoolFlag
 
+    equip_shuffle: BoolFlag
+    equip_cost: BoolFlag
+    equip_stats: BoolFlag
+    equip_sort: BoolFlag = 0  # not supported, make weaker equipment appear earlier, part of progression fix
+    equip_unleash: BoolFlag
+    equip_effect: BoolFlag
+    equip_curse: BoolFlag
+    psynergy_power: BoolFlag
+
+    djinn_shuffle: BoolFlag  # rando only needs it to know if they are randomized, not how
+    djinn_stats: BoolFlag
+    djinn_power: BoolFlag
+    djinn_aoe: BoolFlag
+    djinn_scale: BoolFlag
+    summon_cost: BoolFlag
+    summon_power: BoolFlag
+    summon_sort: BoolFlag = 0    # not supported, make cheaper summons appear earlier
+
+    char_stats: Annotated[int, BitWidth(2)]
+    char_element: Annotated[int, BitWidth(2)]
+    psynergy_cost: BoolFlag
+    psynergy_aoe: BoolFlag
+    enemypsy_power: BoolFlag
+    enemypsy_aoe: BoolFlag
+
+    class_psynergy: Annotated[int, BitWidth(3)]
+    class_levels: Annotated[int, BitWidth(2)]
+    qol_cutscenes: BoolFlag = 1
+    qol_tickets: BoolFlag
+    qol_fastship: BoolFlag = 1
+
+
     @classmethod
     def from_options(cls, options: GSTLAOptions) -> Self:
         # TODO: Or rather use some proper mapping? Maybe save option class on fields directly?
