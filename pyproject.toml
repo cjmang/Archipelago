@@ -15,7 +15,7 @@ dev = [
 
 [tool.ruff]
 required-version = ">=0.16"
-target-version = "py311"  # increase once we only allow AP 0.6.8+
+target-version = "py312"  # matches 0.6.8 release build
 line-length = 120
 indent-width = 4
 
@@ -60,6 +60,7 @@ select = [
 ignore = [
     "G004", # logging-f-string, the logging's just for us. We also don't have to do any translations or something.
     "UP015", # explicit is better than implicit, so we'd prefer to keep "r" in open() calls
+    "UP047", # for now, let's continue using TypeVars because the newer 3.12+ syntax is a bit cumbersome sometimes
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -81,7 +82,7 @@ relative-imports-order = "closest-to-furthest"
 
 [tool.pyrefly]
 project-includes = ["worlds/gstla"]
-python-version = "3.11"  # increase once we only allow AP 0.6.8+
+python-version = "3.12"
 search-path = [".", "external/archipelago"]
 
 [tool.uv]
