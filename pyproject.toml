@@ -15,7 +15,7 @@ dev = [
 
 [tool.ruff]
 required-version = ">=0.16"
-target-version = "py312"  # matches 0.6.8 release build
+target-version = "py312"  # matches 0.6.8 Linux release build (Windows has 3.13)
 line-length = 120
 indent-width = 4
 
