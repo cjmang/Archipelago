@@ -17,7 +17,7 @@ DJINN_MAPPING_TABLE_RANGE = MemoryRange(DJINN_MAPPING_TABLE_ADDR, 2 * DJINN_COUN
 
 
 def djinn_to_flag_index(element: int, index: int) -> int:
-    # (ElementType.Earth, index 0) == 40 (or 0x30)
+    # (ElementType.Earth, index 0) == 48 (or 0x30)
     return DJINN_FLAG_START + element * DJINN_FLAGS_PER_ELEMENT + index
 
 
@@ -54,6 +54,16 @@ class Djinn(BaseItem):
         # the index/spot of the "obtained" flag in EWRAM incl. offset
         # also named "rando_flag" in other spots
         return djinn_to_flag_index(self.element, self.index)
+
+    @property
+    def rando_flag(self) -> int:
+        """
+        Since our normal ap_id is just the address of the djinn in the normal ROM, it's too big to directly
+        put into the "incoming item" address of the rando. We also need a format that makes it easy to decode in asm.
+        So we'll just do it the same way as we do for the mimics (0xA00).
+        0xB00 was agreed upon with Karanum.
+        """
+        return 0xB00 + self.flag_index
 
     @property
     def shuffled(self) -> bool:

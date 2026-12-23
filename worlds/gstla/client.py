@@ -17,13 +17,16 @@ from worlds.gstla.memory import (
     AP_ITEM_SLOT,
     AP_ITEMS_RECEIVED,
     GAME_STATE_READS,
+    ROM_AP_FEATURE_FLAGS,
     ROM_GAME_NAME,
     ROM_SLOT_NAME,
+    APFeatureFlag,
     GameState,
 )
 from .deathlink import PARTY_STATE_READS, DeathDeliverer, PartyState
 from .game_data.loader import load_game_data
 from .gstla_types import ItemType, LocationType
+from .location_rules import DJINNS_BY_PARTY_SIZE
 from .locations import get_remote_blacklist
 from .names import LocationName
 
@@ -301,6 +304,7 @@ class GSTLAClient(BizHawkClient):
         super().__init__()
         self.game_data = load_game_data()
 
+        self.rom_features: APFeatureFlag = APFeatureFlag(0)
         self.slot_name = ''
         self.flag_map: defaultdict[int, set[int]] = defaultdict(lambda: set())
         self.event_flag_map: defaultdict[int, set[int]] = defaultdict(lambda: set())
@@ -311,7 +315,7 @@ class GSTLAClient(BizHawkClient):
         }
         self.checked_djinn: set[int] = set()
         self.possessed_djinn: set[int] = set()
-        self.djinn_last_count: int = 0
+        self.sent_possessed_djinn: set[int] = set()
         self.summons: set[int] = set()
         self.summon_item_index: int = 0
         for event in self.game_data.event_by_name.values():
@@ -327,6 +331,11 @@ class GSTLAClient(BizHawkClient):
         self.was_in_game: bool = False
         self.coop: int = 0
         self.remote_blacklist: set[int] = get_remote_blacklist()
+        self.party_djinn_location_ids: frozenset[int] = frozenset(
+            self.game_data.location_by_name[location_name].id
+            for location_names in DJINNS_BY_PARTY_SIZE.values()
+            for location_name in location_names
+        )
         self.goals = GoalManager()
         self.last_map: int = 0
         self.last_entrance: int = 0
@@ -346,6 +355,15 @@ class GSTLAClient(BizHawkClient):
                 if cmd in ctx.command_processor.commands:
                     ctx.command_processor.commands.pop(cmd)
             return False
+
+        (feature_bytes,) = await read(ctx.bizhawk_ctx, [ROM_AP_FEATURE_FLAGS])
+        self.rom_features = APFeatureFlag(int.from_bytes(feature_bytes, 'little'))
+        logger.debug('ROM Feature Flags: %r', self.rom_features)
+
+        # Gotta reset this when the rom changes. Otherwise djinns might be marked as collected by accident.
+        # TODO: Put this in some extra reset() func with other values that need resetting.
+        self.djinn_ram_to_rom = {}
+
         ctx.game = self.game
         # TODO: would like to verify that the ROM is the correct one somehow
         # Possibly verify the seed; would also be nice to have the slot name encoded
@@ -358,6 +376,7 @@ class GSTLAClient(BizHawkClient):
         for cmd, func in commands:
             if cmd not in ctx.command_processor.commands:
                 ctx.command_processor.commands[cmd] = func
+
         ctx.items_handling = 0b111
         ctx.watcher_timeout = 0.125
         ctx.text_passthrough_categories.add(TextCategory.OUTGOING)
@@ -422,25 +441,34 @@ class GSTLAClient(BizHawkClient):
                 self.summons.add(itemdata.id)
         self.summon_item_index = end
 
-    def _check_djinn_flags(self, flags: FlagArray) -> None:
-        for owned_djinn_flag, location_flag in self.djinn_ram_to_rom.items():
-            if flags.is_set(owned_djinn_flag):
-                self.checked_djinn.add(location_flag)
-                self.possessed_djinn.add(owned_djinn_flag)
-
-    def _scan_flags(self, flags: FlagArray) -> tuple[set[int], set[int]]:
+    def _scan_flags(self, flags: FlagArray) -> None:
         location_ids: set[int] = set()
         for flag, locations in self.flag_map.items():
             if flags.is_set(flag):
                 location_ids |= locations
+        self.temp_locs = location_ids
+
         event_ids: set[int] = set()
         for flag, events in self.event_flag_map.items():
             if flags.is_set(flag):
                 event_ids |= events
+        self.temp_events = event_ids
+
+        checked_djinn: set[int] = set()
+        possessed_djinn: set[int] = set()
+        djinn_locs: set[int] = set()
+        for owned_djinn_flag, location_flag in self.djinn_ram_to_rom.items():
+            if flags.is_set(owned_djinn_flag):
+                checked_djinn.add(location_flag)
+                possessed_djinn.add(owned_djinn_flag)
+                djinn_locs.add(self.djinn_flag_to_loc_id[location_flag])
+        self.checked_djinn = checked_djinn
+        self.possessed_djinn = possessed_djinn
+        self.temp_locs |= djinn_locs
+
         for flag in self.goal_map:
             if flags.is_set(flag):
                 self.goal_map[flag] = True
-        return location_ids, event_ids
 
     async def _receive_items(self, ctx: BizHawkClientContext, game_state: GameState) -> None:
         if game_state.pending_item_id != 0:
@@ -471,7 +499,64 @@ class GSTLAClient(BizHawkClient):
         item = ctx.items_received[index_to_give]
 
         logger.debug('Writing Item %d to Slot', item.item)
-        await write(ctx.bizhawk_ctx, [AP_ITEM_SLOT.to_write(item.item)])
+        if item.item in self.game_data.djinn:
+            djinn = self.game_data.djinn[item.item]
+            await write(ctx.bizhawk_ctx, [AP_ITEM_SLOT.to_write(djinn.rando_flag)])
+        else:
+            await write(ctx.bizhawk_ctx, [AP_ITEM_SLOT.to_write(item.item)])
+
+    def _should_deliver_djinn(self, item: NetworkItem) -> bool:
+        """
+        Delivering djinns is not as straightforward as one might think.
+        We have multiple ways we need to handle djinn delivery based on which feature flags are set in the ROM.
+
+        Example for Seed "1":
+        Start a new seed and recruit Garet with his two djinns. These are now marked as obtained.
+        If we start a new save, these two djinns would be delivered to Felix or the 2nd character.
+        After we recruit Garet, he brings his djinns regardless, because the rando does not check for existing djinns.
+        That's why if the "basic djinn delivery" feature flag is set, we ignore these char-bound djinns.
+
+        The end goal would be to let AP handle all djinns, for which there is the "full djinn delivery" flag,
+        which is not yet fully implemented. Once it is, it's up to us to deliver the djinns.
+        We will then have to send a "AP handles all djinns" setting when creating the ROM.
+        Only then will that feature flag be set in the first place.
+
+        Also note: This djinn delivery behavior clashes a bit with the established remote/coop option.
+        If coop is off, we treat some items as "local", which means they won't be delivered on a fresh save.
+        If coop is on, all items are treated as "remote", which *will* deliver them.
+        Djinn delivery is exempt from this and we always treat djinns as "remote".
+        This is because they might be part of a goal and the PopTracker shows what the server thinks is collected,
+        not what the client actually has.
+
+        The current exception to this is that the full djinn delivery is not supported yet,
+        so only the djinns that are *not* in party_djinn_location_ids can be sent to the client.
+        All character-bound ones will have to come from those characters, which might be local.
+        TODO: We would be able to circumvent this by also treating characters as "remote". This should be the next step.
+        """
+        supports_basic_djinn_delivery = APFeatureFlag.BASIC_DJINN_DELIVERY in self.rom_features
+        supports_full_djinn_delivery = APFeatureFlag.FULL_DJINN_DELIVERY in self.rom_features
+
+        djinn = self.game_data.djinn[item.item]
+        djinn_flag = self.djinn_ram_to_rom[djinn.flag_index]
+        is_party_djinn = self.djinn_flag_to_loc_id[djinn_flag] in self.party_djinn_location_ids
+        was_cheated = item.location < 0  # via "!getitem", "/send" or start inventory
+
+        if not supports_basic_djinn_delivery:
+            if was_cheated:
+                logger.info('%s was not delivered: this ROM cannot receive djinn', djinn.name)
+            return False
+
+        if not supports_full_djinn_delivery and is_party_djinn:
+            if was_cheated:
+                logger.info('%s was not delivered: it comes with a party member in this seed', djinn.name)
+            return False
+
+        if djinn.flag_index in self.possessed_djinn:
+            if was_cheated:
+                logger.info('%s was not delivered: you already own it', djinn.name)
+            return False
+
+        return True
 
     def _should_give_to_player(self, ctx: BizHawkClientContext, item: NetworkItem) -> bool:
         logger.debug('item: %s flags: %s location: %s coop: %s', item.item, item.flags, item.location, self.coop)
@@ -482,14 +567,7 @@ class GSTLAClient(BizHawkClient):
             logger.debug('Cannot give item %d: not a GSTLA item', item.item)
             return False
         if item.item in self.game_data.djinn:
-            # Since currently we cannot deliver djinns, we'll have to make this exception here.
-            # Otherwise, !getitem or /send might try to send a djinn.
-            # This is just a bandaid until we can deliver them.
-            #
-            # We could also remove djinns from the item pool entirely, maybe.
-            # I only noticed this when trying a "!getitem Lash", which tried to map to "Flash"
-            logger.warning('Cannot give %s: djinn cannot be sent as items', self.game_data.djinn[item.item].name)
-            return False
+            return self._should_deliver_djinn(item)
         if ctx.slot != item.player:
             return True
         if item.location < 0:
@@ -614,8 +692,7 @@ class GSTLAClient(BizHawkClient):
         # )
 
         await self._load_djinn(ctx)
-        self.temp_locs, self.temp_events = self._scan_flags(game_state.flags)
-        self._check_djinn_flags(game_state.flags)
+        self._scan_flags(game_state.flags)
 
         await self._receive_items(ctx, game_state)
 
@@ -628,7 +705,7 @@ class GSTLAClient(BizHawkClient):
             await ctx.send_msgs([{'cmd': 'LocationChecks', 'locations': list(self.temp_locs)}])
             self.local_locations = self.temp_locs
 
-        if self.possessed_djinn and self.djinn_last_count != len(self.possessed_djinn):
+        if self.possessed_djinn - self.sent_possessed_djinn:
             logger.debug(f'Possesed djinn: {self.possessed_djinn}')
             await ctx.send_msgs(
                 [
@@ -647,7 +724,7 @@ class GSTLAClient(BizHawkClient):
                     }
                 ]
             )
-            self.djinn_last_count = len(self.possessed_djinn)
+            self.sent_possessed_djinn |= self.possessed_djinn
 
         if self.temp_events and self.temp_events != self.local_events:
             await ctx.send_msgs(
