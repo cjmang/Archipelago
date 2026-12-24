@@ -25,7 +25,7 @@ from worlds.gstla.memory import (
 )
 from .deathlink import PARTY_STATE_READS, DeathDeliverer, PartyState
 from .game_data.loader import load_game_data
-from .gstla_types import ItemType, LocationType
+from .gstla_types import CharacterIndex, ItemType, LocationType
 from .location_rules import DJINNS_BY_PARTY_SIZE
 from .locations import get_remote_blacklist
 from .names import LocationName
@@ -316,6 +316,7 @@ class GSTLAClient(BizHawkClient):
         self.checked_djinn: set[int] = set()
         self.possessed_djinn: set[int] = set()
         self.sent_possessed_djinn: set[int] = set()
+        self.recruited_characters: set[CharacterIndex] = set()  # TODO: put in _reset_session_state after #84 was merged
         self.summons: set[int] = set()
         self.summon_item_index: int = 0
         for event in self.game_data.event_by_name.values():
@@ -466,6 +467,8 @@ class GSTLAClient(BizHawkClient):
         self.possessed_djinn = possessed_djinn
         self.temp_locs |= djinn_locs
 
+        self.recruited_characters = {char for char in CharacterIndex if flags.is_set(char)}
+
         for flag in self.goal_map:
             if flags.is_set(flag):
                 self.goal_map[flag] = True
@@ -473,6 +476,12 @@ class GSTLAClient(BizHawkClient):
     async def _receive_items(self, ctx: BizHawkClientContext, game_state: GameState) -> None:
         if game_state.pending_item_id != 0:
             logger.debug('AP Item slot has data in it: %d', game_state.pending_item_id)
+            return
+        if len(self.recruited_characters) < 2:
+            # Since the 2nd char is always local and will join right away on a new save,
+            # we should make sure to wait with the delivery until that 2nd char was recruited
+            # TODO: Not 100% sure if this is the way to go, but for now we don't have much choice
+            logger.debug('Waiting with delivery until 2nd character was recruited')
             return
         item_index = game_state.next_item_index
         cur_amount = len(ctx.items_received)
@@ -505,6 +514,16 @@ class GSTLAClient(BizHawkClient):
         else:
             await write(ctx.bizhawk_ctx, [AP_ITEM_SLOT.to_write(item.item)])
 
+    def _should_deliver_character(self, item: NetworkItem) -> bool:
+        # also see _should_deliver_djinn below
+        # TODO: Is there a way we can prioritize characters over other items when delivering?
+        #       Taking over a slot from someone with a lot of items is really annoying bc inventory space :/
+        if item.location in self.remote_blacklist:
+            return False
+
+        character = self.game_data.characters[item.item]
+        return character.index not in self.recruited_characters
+
     def _should_deliver_djinn(self, item: NetworkItem) -> bool:
         """
         Delivering djinns is not as straightforward as one might think.
@@ -531,7 +550,8 @@ class GSTLAClient(BizHawkClient):
         The current exception to this is that the full djinn delivery is not supported yet,
         so only the djinns that are *not* in party_djinn_location_ids can be sent to the client.
         All character-bound ones will have to come from those characters, which might be local.
-        TODO: We would be able to circumvent this by also treating characters as "remote". This should be the next step.
+        Workaround: We now force-deliver characters as well. So in practice, we now can deliver all djinns.
+        We should still strive for a proper "AP handles all djinn" functionality.
         """
         supports_basic_djinn_delivery = APFeatureFlag.BASIC_DJINN_DELIVERY in self.rom_features
         supports_full_djinn_delivery = APFeatureFlag.FULL_DJINN_DELIVERY in self.rom_features
@@ -566,6 +586,8 @@ class GSTLAClient(BizHawkClient):
             # There can be items that come from core itself, specifically "Nothing" with ID "-1"
             logger.debug('Cannot give item %d: not a GSTLA item', item.item)
             return False
+        if item.item in self.game_data.characters:
+            return self._should_deliver_character(item)
         if item.item in self.game_data.djinn:
             return self._should_deliver_djinn(item)
         if ctx.slot != item.player:
